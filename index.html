@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>UKS SMA Negeri 31 Jakarta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{margin:0;font-family:Arial;background:#f4f6f8}
+header{text-align:center;padding:20px;background:#b71c1c;color:white}
+.medical{font-size:42px;font-weight:bold}
+nav{display:flex;justify-content:center;gap:10px;background:#d32f2f;padding:10px;flex-wrap:wrap}
+nav button{border:none;padding:10px 16px;border-radius:6px;font-weight:bold;color:#b71c1c}
+
+.container{max-width:900px;margin:20px auto;background:white;padding:20px;border-radius:10px}
+.hidden{display:none}
+
+input,select,textarea{
+width:100%;
+height:44px;
+padding:8px;
+margin:6px 0;
+box-sizing:border-box;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+textarea{height:80px;resize:none}
+
+button.main{
+background:#b71c1c;
+color:white;
+border:none;
+padding:12px;
+width:100%;
+border-radius:6px;
+font-weight:bold;
+}
+
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ccc;padding:8px;text-align:center}
+th{background:#b71c1c;color:white}
+
+.notice{
+background:#e8f5e9;
+padding:15px;
+border-radius:8px;
+margin-top:10px;
+text-align:center
+}
+
+.card{
+border:1px solid #ccc;
+border-radius:8px;
+padding:12px;
+margin-top:10px
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="medical">✚</div>
+<h1>UKS SMA NEGERI 31 JAKARTA</h1>
+
+<input id="searchBar" placeholder="Cari keluhan (flu, demam, maag, pegal)" oninput="searchObat()">
+<div id="hasilCari"></div>
+</header>
+
+<nav>
+<button onclick="show('daftar')">Pendaftaran</button>
+<button onclick="show('barang')">Obat & Alat</button>
+<button onclick="show('history')">History</button>
+<button onclick="show('admin')">Admin</button>
+</nav>
+
+<div class="container">
+
+<!-- PENDAFTARAN -->
+<div id="daftar">
+<h2>Pendaftaran Pasien</h2>
+
+<input id="nama" placeholder="Nama Pasien">
+
+<select id="kelas">
+<option value="">Pilih Kelas / Status</option>
+<script>
+for(let a=10;a<=12;a++){
+ for(let k=1;k<=10;k++){
+  document.write(`<option>${a}-${k}</option>`);
+ }
+}
+</script>
+<option>Guru</option>
+<option>Tamu</option>
+</select>
+
+<textarea id="keluhan" placeholder="Keluhan"></textarea>
+
+<select id="obatSelect"></select>
+
+<button class="main" onclick="simpan()">Daftar</button>
+<div id="notif"></div>
+</div>
+
+<!-- OBAT & ALAT -->
+<div id="barang" class="hidden">
+<h2>Tabel Obat</h2>
+<table>
+<tr><th>No</th><th>Nama Obat</th><th>Jumlah</th></tr>
+<tbody id="tabelObat"></tbody>
+</table>
+
+<h3>Pengetahuan Obat</h3>
+<div id="infoObat"></div>
+
+<h2 style="margin-top:20px">Tabel Peralatan</h2>
+<table>
+<tr><th>No</th><th>Nama Alat</th><th>Jumlah</th></tr>
+<tbody id="tabelAlat"></tbody>
+</table>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="hidden">
+<h2>History Kunjungan UKS</h2>
+
+<select id="filterAngkatan" onchange="updateFilterKelas()">
+<option value="">Pilih Angkatan</option>
+<option value="10">Kelas 10</option>
+<option value="11">Kelas 11</option>
+<option value="12">Kelas 12</option>
+<option value="Guru">Guru</option>
+<option value="Tamu">Tamu</option>
+</select>
+
+<select id="filterKelas" onchange="renderHistory()">
+<option value="">Pilih Kelas</option>
+</select>
+
+<table>
+<tr>
+<th>No</th>
+<th>Nama</th>
+<th>Kelas</th>
+<th>Obat</th>
+<th>Jam</th>
+</tr>
+<tbody id="listHistory"></tbody>
+</table>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hidden">
+<h2>Admin UKS</h2>
+<input id="kodeAdmin" placeholder="Masukkan Password Admin">
+<button class="main" onclick="loginAdmin()">Masuk</button>
+</div>
+
+</div>
+
+<script>
+let admin=false;
+
+let obat=[
+{nama:"Panadol Biru",stok:50,pakai:"Sebelum / sesudah makan",fungsi:"demam sakit kepala nyeri"},
+{nama:"Panadol Hijau",stok:40,pakai:"Sesudah makan",fungsi:"flu pilek bersin"},
+{nama:"Panadol Merah",stok:30,pakai:"Sesudah makan",fungsi:"nyeri berat sakit kepala"},
+{nama:"Paracetamol",stok:60,pakai:"Bebas",fungsi:"demam nyeri"},
+{nama:"Antasida DOEN",stok:25,pakai:"Sesudah makan",fungsi:"maag perut perih"},
+{nama:"Koyo",stok:20,pakai:"Tempel",fungsi:"pegal nyeri otot"},
+{nama:"Plester",stok:50,pakai:"Tempel",fungsi:"luka kecil"},
+{nama:"Kasa",stok:40,pakai:"Luar",fungsi:"luka darah"}
+];
+
+let alat=[
+{nama:"Tandu",stok:1},
+{nama:"Termometer",stok:2}
+];
+
+let pasien=JSON.parse(localStorage.getItem("pasien"))||[];
+
+function show(id){
+document.querySelectorAll(".container>div").forEach(d=>d.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+if(id==="history") renderHistory();
+}
+
+function load(){
+obatSelect.innerHTML="";
+infoObat.innerHTML="";
+tabelObat.innerHTML="";
+obat.forEach((o,i)=>{
+obatSelect.innerHTML+=`<option value="${i}">${o.nama} (${o.stok})</option>`;
+tabelObat.innerHTML+=`<tr><td>${i+1}</td><td>${o.nama}</td><td>${o.stok}</td></tr>`;
+infoObat.innerHTML+=`
+<div class="card">
+<b>${o.nama}</b><br>
+Cara pakai: ${o.pakai}<br>
+Fungsi: ${o.fungsi}
+</div>`;
+});
+
+tabelAlat.innerHTML="";
+alat.forEach((a,i)=>{
+tabelAlat.innerHTML+=`<tr><td>${i+1}</td><td>${a.nama}</td><td>${a.stok}</td></tr>`;
+});
+}
+
+function simpan(){
+let i=obatSelect.value;
+if(obat[i].stok<=0)return alert("Stok habis");
+
+let waktu=new Date().toLocaleTimeString("id-ID");
+pasien.push({
+nama:nama.value,
+kelas:kelas.value,
+obat:obat[i].nama,
+waktu:waktu
+});
+
+obat[i].stok--;
+localStorage.setItem("pasien",JSON.stringify(pasien));
+
+notif.innerHTML=`
+<div class="notice">
+<b>Pendaftaran berhasil</b><br>
+Terima kasih sudah ke UKS 🌿<br>
+Semoga lekas pulih dan sehat kembali 🙏
+</div>`;
+load();
+}
+
+function searchObat(){
+let k=searchBar.value.toLowerCase();
+hasilCari.innerHTML="";
+if(!k)return;
+obat.forEach(o=>{
+if(o.fungsi.includes(k)){
+hasilCari.innerHTML+=`
+<div class="card">
+<b>${o.nama}</b><br>
+Cara pakai: ${o.pakai}<br>
+Fungsi: ${o.fungsi}
+</div>`;
+}
+});
+}
+
+function updateFilterKelas(){
+let ang=filterAngkatan.value;
+filterKelas.innerHTML='<option value="">Pilih Kelas</option>';
+if(ang==="10"||ang==="11"||ang==="12"){
+for(let i=1;i<=10;i++){
+filterKelas.innerHTML+=`<option>${ang}-${i}</option>`;
+}
+}else if(ang){
+filterKelas.innerHTML+=`<option>${ang}</option>`;
+}
+renderHistory();
+}
+
+function renderHistory(){
+let ang=filterAngkatan.value;
+let kls=filterKelas.value;
+listHistory.innerHTML="";
+let no=1;
+pasien.forEach(p=>{
+if(ang && !p.kelas.startsWith(ang) && p.kelas!==ang)return;
+if(kls && p.kelas!==kls)return;
+listHistory.innerHTML+=`
+<tr>
+<td>${no++}</td>
+<td>${p.nama}</td>
+<td>${p.kelas}</td>
+<td>${p.obat}</td>
+<td>${p.waktu}</td>
+</tr>`;
+});
+}
+
+function loginAdmin(){
+if(kodeAdmin.value==="pmr31jkt"){
+admin=true;
+alert("Admin berhasil masuk");
+}else alert("Password salah");
+}
+
+load();
+</script>
+
+</body>
+</html>
